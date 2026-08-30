@@ -1,0 +1,181 @@
+JUFbook V17 — Production Deployment Checklist
+=============================================
+
+BACKUP / DATABASE
+[ ] Take a complete database backup.
+[ ] Back up the current public_html/site directory.
+[ ] In phpMyAdmin/cPanel SELECT the real existing JUFbook database, then review/apply config/schema_update.sql. Do not edit in a hard-coded jufbook_db name.
+[ ] Fresh database: create/select the hosting database first, then import config/schema.sql (database.sql is identical). The SQL intentionally does not CREATE/USE a database name.
+[ ] Confirm books has is_premium, price, currency.
+[ ] Confirm purchases exists and has amount_paid, currency, payment_provider, updated_at.
+[ ] Confirm site_settings.free_chapter_limit exists and has the intended value.
+
+FILES / PHP
+[ ] Upload all files INCLUDING hidden .htaccess files.
+[ ] Confirm PHP 8.1+ and pdo_mysql/json/openssl/dom/fileinfo are available.
+[ ] Keep display_errors OFF in production; inspect server error_log.
+[ ] Confirm uploads/authors and uploads/covers are writable by PHP with script execution blocked.
+[ ] Confirm uploads/audio/books and uploads/audio/chapters are writable by PHP.
+[ ] Confirm uploads/audio/.htaccess, books/.htaccess and chapters/.htaccess all deny direct access.
+[ ] Decide JUF_AUDIO_UPLOAD_MAX_MB and align PHP upload_max_filesize/post_max_size.
+
+PRIVATE CONFIG
+[ ] Configure JUF_DB_HOST / JUF_DB_NAME / JUF_DB_USER / JUF_DB_PASS.
+[ ] Configure the exact HTTPS JUF_BASE_URL.
+[ ] Configure a random JUF_PRIVACY_SALT (32+ random characters recommended).
+[ ] Fresh DB only: configure JUF_SETUP_TOKEN, create first admin, then REMOVE it.
+[ ] Never upload/share a populated config/private.php outside the protected server config directory.
+
+EMAIL / ACCOUNT
+[ ] Configure SMTP provider credentials and encryption.
+[ ] Admin Settings → SMTP Test Email reaches the admin inbox.
+[ ] Test forgot-password request, 60-minute expiry and one-time reset.
+[ ] Test reader/admin login lockout, password change and session revocation.
+
+
+EMAIL VERIFICATION / ACCOUNT PRIVACY
+[ ] Confirm users.email_verified_at exists.
+[ ] Confirm email_verification_tokens exists.
+[ ] Leave require_email_verification OFF until SMTP Test succeeds.
+[ ] Register a new Reader and confirm the verification email reaches the inbox.
+[ ] Confirm the verification link works once and expires/rejects reuse.
+[ ] Resend verification and confirm the public response does not reveal account existence.
+[ ] Enable required verification and confirm an unverified new Reader cannot log in.
+[ ] Confirm existing pre-V15 Readers remain verified after the migration.
+[ ] Profile → Account & Privacy: export JSON and confirm no password_hash/session secrets are present.
+[ ] Close a disposable Reader with no purchase history and confirm personal data/user row is removed.
+[ ] Close a disposable Reader with a manual Premium access row and confirm the Reader is anonymized/disabled while the purchase row remains.
+[ ] Confirm account closure removes matching newsletter subscription and detaches user-linked audio analytics.
+
+PREMIUM ACCESS TEST
+[ ] In Admin Books create one Premium test book and set price/currency.
+[ ] Set Admin Settings → Premium free preview chapter count (0 means none).
+[ ] As a guest, open a free-preview chapter and confirm HTTP/content works.
+[ ] As a guest, open a chapter after the preview limit and confirm a locked HTTP 403 page.
+[ ] Confirm locked chapter HTML does not contain the chapter body.
+[ ] As a logged-in reader without access, confirm the same preview/lock behavior.
+[ ] Admin → Premium Access: grant the test reader manual access.
+[ ] Confirm all Premium chapters unlock and the book appears in Profile → Premium Library.
+[ ] Revoke the manual grant and confirm the book locks again.
+[ ] Confirm a non-Premium book is unaffected by free_chapter_limit.
+[ ] Confirm Admin Books CSV old 5-column format still imports.
+[ ] Confirm optional CSV IsPremium, Price, Currency, Status fields import correctly.
+
+PREMIUM AUDIO / RANGE STREAMING
+[ ] Upload a local book-level audio file to the Premium test book.
+[ ] Upload local chapter audio to both preview and locked chapters.
+[ ] Directly request /uploads/audio/books/<file> and /uploads/audio/chapters/<file>; both MUST return 403/denied.
+[ ] Request /media.php?chapter_audio=<preview-id> as guest; preview audio should stream.
+[ ] Request /media.php?chapter_audio=<locked-id> without access; it MUST return HTTP 403.
+[ ] Request /media.php?book_audio=<book-id> without access; it MUST return HTTP 403.
+[ ] Grant Premium access and confirm full book/chapter audio streams.
+[ ] Seek forward/back in the player and confirm HTTP 206/Content-Range behavior.
+[ ] Revoke access and confirm subsequent protected audio requests are denied.
+[ ] Try saving an external audio URL on a Premium book/chapter and confirm Admin blocks it.
+[ ] For non-Premium books, verify existing HTTPS external audio still works.
+
+HEALTH / HTTPS / SEO
+[ ] Confirm SSL/HTTPS works without certificate warnings.
+[ ] Open /admin/system_health.php and resolve every red Error.
+[ ] Confirm V14 Premium access migration + Purchase gateway foundation checks are green.
+[ ] Confirm Private managed audio + Premium media endpoint checks are green.
+[ ] Test /robots.txt, /sitemap.php and a real 404 response.
+[ ] Test public pages at 360px/390px/tablet/desktop widths.
+
+CORE REGRESSION
+[ ] Test book/author/category/chapter CRUD and CSV imports.
+[ ] Test custom covers and automatic-cover fallback.
+[ ] Test Reader progress, Zen settings, bookshelf, bookmarks and highlights.
+[ ] Test ratings and pending → approved review moderation.
+[ ] Test author Follow → release notification flow.
+[ ] Test notification read/unread/broadcast behavior.
+[ ] Test audiobook playlist and audio analytics.
+[ ] Test Contact form, Admin reply and newsletter subscribe/throttling.
+[ ] Test homepage live search and Showcase pagination.
+
+PAYMENT SAFETY
+[ ] V21 uses Razorpay Standard Checkout; JUFbook itself must never collect card number, CVV or UPI PIN.
+[ ] Confirm browser-return data is verified server-side against the order ID stored in JUFbook.
+[ ] Confirm Premium access is granted only for captured provider state.
+[ ] Confirm raw-body webhook signature verification + idempotent event processing are working.
+[ ] Do not expose Premium audio through a public CDN URL; use signed/private storage if externalized.
+
+V16 PERFORMANCE / MAINTENANCE
+[ ] Apply config/schema_update.sql and confirm Admin → System Health shows all V16 catalog indexes.
+[ ] Test Search with more than 20 matching books and confirm Next/previous/page links preserve the query.
+[ ] Test Authors with more than 24 authors and confirm paging/search works.
+[ ] Generate a database backup from Admin Settings and restore it on a disposable database before relying on it.
+[ ] Confirm /bin/ and /bin/maintenance.php are not web-accessible.
+[ ] From CLI run: php bin/maintenance.php
+[ ] Optional cPanel Cron: run php /absolute/path/to/bin/maintenance.php daily.
+[ ] Optional: set JUF_ANALYTICS_RETENTION_DAYS / JUF_AUDIO_ANALYTICS_RETENTION_DAYS to 30–3650; unset/0 keeps raw analytics.
+[ ] Open sitemap.php on a populated catalog and confirm valid XML without PHP memory errors.
+
+V17 SHARED-HOSTING PREFLIGHT
+[ ] Confirm config/schema.sql and config/schema_update.sql are imported only after selecting the correct hosting database.
+[ ] If SSH/Terminal is available run: php bin/preflight.php
+[ ] For machine-readable output run: php bin/preflight.php --json
+[ ] Resolve every FAIL and review every WARN before launch.
+[ ] Confirm config/schema_update.sql imports on the actual MySQL/MariaDB server without ADD COLUMN IF NOT EXISTS syntax errors.
+
+POST-LAUNCH
+[ ] Monitor PHP/server logs and database errors.
+[ ] Test backups and restore procedure.
+[ ] Review audio storage/bandwidth usage.
+[ ] Submit sitemap in relevant webmaster tools.
+
+V18 SETTINGS / REGRESSION
+-------------------------
+[ ] Apply the V18 INSERT IGNORE settings block in config/schema_update.sql.
+[ ] Confirm uploads/site is writable and protected by its generated .htaccess.
+[ ] Open Admin Settings and save site identity/colors/homepage controls once.
+[ ] Run: php bin/regression_audit.php
+[ ] Click-test Homepage -> Book -> Details -> Reader -> Next/Previous chapter.
+[ ] Click-test Homepage/Details -> Audiobook and seek protected local audio.
+[ ] Click-test Authors -> Author, Categories -> Category, Search suggestions.
+[ ] Login as reader and test bookshelf/progress/bookmark/highlight/follow/notification.
+[ ] Login as admin and test CRUD/moderation/settings/contact/access/backup.
+
+V20 AI BOOK ASSISTANT
+---------------------
+[ ] Existing V19 database: back up first, then apply the V20 block in config/schema_update.sql.
+[ ] Confirm ai_assistant_usage table exists.
+[ ] Ensure PHP cURL extension is enabled.
+[ ] Configure JUF_AI_API_URL and JUF_AI_API_KEY only in environment/config/private.php.
+[ ] Set JUF_AI_MODEL in private config or Admin Settings -> AI Model.
+[ ] Keep Admin Settings -> Book Assistant OFF until provider configuration is complete.
+[ ] Enable Book Assistant and confirm Admin -> System Health shows AI provider configuration green.
+[ ] Confirm Admin -> Live Integration Test shows assistant route/API/table checks green.
+[ ] Test a free book: ask a question and verify the answer stays grounded in published chapters.
+[ ] Test a Premium book without entitlement: verify locked chapters are never used; only configured preview chapters are available.
+[ ] Set free_chapter_limit=0 on a Premium test book and confirm Assistant refuses to send locked content.
+[ ] Grant Premium access and confirm full published-book context can be used.
+[ ] Confirm browser DevTools never exposes JUF_AI_API_KEY or the external provider Authorization header.
+[ ] Confirm daily per-reader limit and burst rate limiting return friendly errors.
+[ ] Confirm Admin -> AI Assistant records metadata only, not raw questions/answers.
+[ ] Test Account & Privacy JSON export includes AI usage metadata but no raw prompt/provider secret.
+[ ] Run php bin/maintenance.php and verify old ai_assistant_usage rows follow JUF_AI_USAGE_RETENTION_DAYS when configured.
+
+
+V21 RAZORPAY PAYMENT GATEWAY
+----------------------------
+[ ] Back up the existing database, then apply the V21 block in config/schema_update.sql.
+[ ] Confirm purchases has provider_order_id/provider_payment_id/provider_signature/provider_status/refunded_amount/last_provider_sync_at.
+[ ] Confirm payment_webhook_events exists.
+[ ] Enable PHP cURL and production HTTPS.
+[ ] Configure JUF_RAZORPAY_KEY_ID, JUF_RAZORPAY_KEY_SECRET and JUF_RAZORPAY_WEBHOOK_SECRET only in environment/config/private.php.
+[ ] Set JUF_RAZORPAY_ALLOWED_CURRENCIES (default INR); enable only currencies activated on the Razorpay account.
+[ ] Keep Admin Settings -> Razorpay checkout OFF until Test Mode keys and webhook are configured.
+[ ] Razorpay Dashboard -> Payment Capture: enable Automatic Capture unless you intentionally run a manual capture workflow.
+[ ] Configure webhook URL: <YOUR_HTTPS_BASE_URL>/webhooks/razorpay.php
+[ ] Subscribe at minimum to payment.captured, payment.failed and payment.authorized; also configure refund.processed, refund.failed and relevant payment.dispute.* events for access reconciliation.
+[ ] Configure the same strong webhook secret in Razorpay Dashboard and JUF_RAZORPAY_WEBHOOK_SECRET. During secret rotation, temporarily keep the old value in JUF_RAZORPAY_WEBHOOK_SECRET_PREVIOUS.
+[ ] Add a cron for: php bin/payment_webhook_worker.php 50 (for example every 1-5 minutes on shared hosting).
+[ ] Open Admin -> System Health and Admin -> Live Integration Test; payment checks must be green.
+[ ] Test with Razorpay Test Mode: Premium book -> Checkout -> Card/UPI test flow -> captured -> payment_status -> full Reader/Audio access.
+[ ] Close the browser immediately after a successful test payment and verify webhook/worker still grants access.
+[ ] Test payment.failed; confirm no Premium entitlement is granted.
+[ ] Test a full refund in Razorpay Test Mode; confirm webhook changes local status to refunded and access is removed.
+[ ] Confirm browser DevTools exposes only Key ID, never Key Secret/Webhook Secret.
+[ ] Confirm no JUFbook form asks for card number, CVV or UPI PIN; Razorpay Checkout owns payment credential collection.
+[ ] Only after all Test Mode checks pass, replace with Live keys, keep HTTPS enforced and repeat one low-value live transaction/reconciliation test.

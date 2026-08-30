@@ -1,0 +1,93 @@
+JUFbook V21 — Razorpay Standard Checkout Audit
+===============================================
+
+Purpose
+-------
+V21 completes the real-money payment-provider layer for Premium JUFbook titles
+using Razorpay Standard Checkout while preserving the existing homepage section
+order/core structure.
+
+Implemented
+-----------
+1. Secure checkout.php for digital books (no shipping form, no card/CVV/UPI PIN
+   fields inside JUFbook).
+2. Server-side Razorpay Orders API creation through api/payment_create.php.
+3. Browser success callback is never trusted by itself. api/payment_verify.php:
+   - looks up the order ID from JUFbook's own purchases table,
+   - verifies HMAC-SHA256 signature,
+   - fetches the payment entity from Razorpay,
+   - grants access only after captured state is confirmed.
+4. Durable HTTPS webhook endpoint at /webhooks/razorpay.php:
+   - validates X-Razorpay-Signature against the raw request body,
+   - supports an optional previous webhook secret during secret rotation,
+   - uses X-Razorpay-Event-Id when supplied for idempotency,
+   - stores only a minimal privacy-reduced payload,
+   - handles retries/out-of-order payment events,
+   - queues processing and supports a CLI recovery worker.
+5. Webhook reconciliation for payment.authorized, payment.captured,
+   payment.failed, order.paid, refund.processed, refund.failed and supported
+   payment.dispute.* state changes.
+6. Full processed refund revokes Premium entitlement automatically; partial
+   refund remains an active completed purchase while refunded_amount is tracked.
+7. New Admin -> Razorpay Payments page with transaction filters, provider IDs,
+   provider sync and webhook queue processing. Revenue is grouped by currency.
+8. Admin Settings controls Razorpay enable/disable but never stores Key Secret
+   or Webhook Secret in the database.
+9. Payment secrets live only in environment variables or protected
+   config/private.php.
+10. Premium book/audiobook CTAs now route to checkout when a price exists.
+11. payment_status.php provides success/pending/refund/dispute/failure states.
+12. Production Health, Live Integration Test, preflight and regression audit
+    include payment routes/schema/config checks.
+13. New schema fields on purchases + payment_webhook_events durable queue.
+14. bin/payment_webhook_worker.php supports shared-hosting cron recovery.
+15. Checkout-only CSP expansion permits Razorpay checkout/connect/frame domains;
+    the rest of the site keeps the narrower CSP.
+
+Security invariants
+-------------------
+- JUF_RAZORPAY_KEY_SECRET is never returned to JavaScript.
+- JUF_RAZORPAY_WEBHOOK_SECRET is never returned to JavaScript.
+- Premium access is not granted from a browser callback alone.
+- The payment signature uses the provider order ID stored in JUFbook's database.
+- A captured provider state is required before a Razorpay purchase becomes
+  completed and unlocks Premium content.
+- Webhook HMAC is calculated over the original raw HTTP body.
+- Duplicate webhook events are idempotent.
+- Payment/refund/dispute history is not silently rewritten by Manual Access.
+- JUFbook does not collect card number, CVV, UPI PIN or net-banking credentials.
+
+Database migration
+------------------
+Existing installations must back up first and apply config/schema_update.sql.
+Fresh installations use config/schema.sql (database.sql is its canonical mirror).
+
+Required private configuration
+------------------------------
+JUF_RAZORPAY_KEY_ID
+JUF_RAZORPAY_KEY_SECRET
+JUF_RAZORPAY_WEBHOOK_SECRET
+JUF_RAZORPAY_ALLOWED_CURRENCIES=INR
+JUF_RAZORPAY_TIMEOUT_SECONDS=20
+
+Optional during webhook-secret rotation:
+JUF_RAZORPAY_WEBHOOK_SECRET_PREVIOUS
+
+Recommended production verification
+-----------------------------------
+1. Start with Razorpay Test Mode keys.
+2. Keep Admin -> Razorpay checkout OFF until keys/webhook are configured.
+3. Configure automatic capture unless intentionally implementing manual capture.
+4. Configure HTTPS webhook: /webhooks/razorpay.php.
+5. Add a 1-5 minute cron for bin/payment_webhook_worker.php as recovery.
+6. Test captured payment, browser-close-after-payment, failure, partial/full
+   refund and dispute handling.
+7. Confirm full refund removes reader/audio entitlement.
+8. Confirm DevTools never exposes Key Secret/Webhook Secret.
+9. Only then switch to Live keys and run a low-value real transaction.
+
+Not performed in this local environment
+---------------------------------------
+- Real Razorpay Test/Live API transaction (requires merchant credentials/network).
+- Real Hostinger MySQL migration and production HTTPS webhook delivery.
+- Merchant account/KYC/settlement verification (Razorpay-side responsibility).

@@ -1,0 +1,68 @@
+JUFbook V21 — Hostinger/cPanel Quick Start
+==========================================
+
+Fresh install
+-------------
+1. In hPanel/cPanel create a MySQL database + user and assign full privileges.
+2. Open phpMyAdmin and CLICK/SELECT that real database first.
+3. Import config/schema.sql. The SQL intentionally does not CREATE/USE a fixed DB name.
+4. Copy config/private.example.php to config/private.php and set:
+   JUF_DB_HOST, JUF_DB_NAME, JUF_DB_USER, JUF_DB_PASS,
+   JUF_BASE_URL=https://your-domain.example,
+   JUF_PRIVACY_SALT=<random 32+ chars>,
+   and temporarily JUF_SETUP_TOKEN=<random 32+ chars>.
+5. Upload all files INCLUDING hidden .htaccess files.
+6. Create the first admin at /admin/setup.php, then REMOVE JUF_SETUP_TOKEN.
+7. Open /admin/system_health.php and resolve all red errors.
+8. If Terminal/SSH exists, run:
+   php bin/preflight.php
+   php bin/regression_audit.php
+
+Upgrade an existing JUFbook database
+------------------------------------
+1. Back up BOTH current files and the database.
+2. Select the existing real JUFbook database in phpMyAdmin.
+3. Import config/schema_update.sql into that selected database.
+4. Upload V21 files INCLUDING hidden .htaccess files.
+5. Open Admin -> System Health and Admin -> Live Integration Test.
+6. If Terminal/SSH exists, run preflight + regression commands above.
+
+Razorpay Test Mode setup
+------------------------
+1. Ensure PHP cURL and HTTPS are available.
+2. Put ONLY in environment variables or protected config/private.php:
+   JUF_RAZORPAY_KEY_ID=rzp_test_...
+   JUF_RAZORPAY_KEY_SECRET=...
+   JUF_RAZORPAY_WEBHOOK_SECRET=<strong random webhook secret>
+   JUF_RAZORPAY_ALLOWED_CURRENCIES=INR
+3. In Razorpay Dashboard configure webhook:
+   https://your-domain.example/webhooks/razorpay.php
+4. Subscribe to payment.captured, payment.failed, payment.authorized,
+   refund.processed/refund.failed and relevant payment.dispute.* events.
+5. Use Automatic Capture unless you intentionally implement manual capture.
+6. Add recovery cron when available (every 1-5 minutes is reasonable):
+   php /absolute/path/to/bin/payment_webhook_worker.php 50
+7. Open Admin Settings and turn Razorpay checkout ON only after config is ready.
+8. Test Premium Book -> Checkout -> successful captured payment -> full Reader/Audio access.
+9. Test browser close after payment; webhook/worker must still unlock access.
+10. Test failure and a full Test Mode refund; refund must revoke Premium access.
+11. After all tests pass, replace Test keys with Live keys and make one low-value live payment.
+
+Webhook secret rotation
+-----------------------
+If you rotate the Razorpay webhook secret while old deliveries may still retry,
+put the old value temporarily in JUF_RAZORPAY_WEBHOOK_SECRET_PREVIOUS. Remove it
+after the retry window has safely passed.
+
+AI Book Assistant (optional)
+----------------------------
+Configure JUF_AI_API_URL, JUF_AI_API_KEY and JUF_AI_MODEL server-side only.
+Enable it in Admin Settings after Admin -> System Health shows provider readiness.
+
+Important
+---------
+- Never put DB/SMTP/Razorpay/AI secrets in JavaScript or public HTML.
+- JUFbook never asks users for card number, CVV or UPI PIN; Razorpay Checkout does.
+- Do not manually rewrite paid purchase rows to revoke access. Use Razorpay refund;
+  verified webhooks reconcile entitlement.
+- See DEPLOYMENT_CHECKLIST.txt for the full launch test matrix.

@@ -1,0 +1,33 @@
+JUFbook V19 — Live Integration Verification
+
+Purpose
+- V19 does not add another public-facing feature set.
+- It adds an admin-only Live Integration Test page for staging/Hostinger so the project can be verified with the actual MySQL/PHP/HTTPS environment.
+
+New page
+- /admin/live_test.php
+
+What it verifies
+1. Core public PHP routes exist.
+2. Core AJAX/API routes exist.
+3. Live PDO/MySQL query works.
+4. Required tables and critical columns exist.
+5. Orphaned book/author/category/chapter/review/rating relations are detected.
+6. A real published book can be traced toward author/category/first chapter.
+7. Audiobook-marked sample content has an audio source.
+8. Database writes and transaction rollback work without leaving test data.
+9. Mail transport configuration is present (delivery itself is still tested via Settings -> SMTP Test).
+10. HTTPS, BASE_URL and required PHP extensions are visible in one report.
+
+Safety
+- Admin authentication is inherited from the shared admin header.
+- The database write probe uses a random site_settings key inside a transaction and rolls it back; it then verifies that no row remains.
+- No user, book, chapter, purchase, review or notification data is created or altered.
+
+Launch rule
+- Production target: FAIL = 0.
+- Review all WARN items before public launch.
+- After deployment, also run /admin/system_health.php and the CLI tools if shell access is available.
+
+Homepage
+- index.php was not modified in V19.

@@ -1,0 +1,114 @@
+JUFbook V14 — Premium Access Foundation + Protected Audio Delivery Audit
+=======================================================================
+
+Scope
+-----
+V14 addresses the next concrete platform gap: Premium/free-preview settings existed
+but were not enforced, and managed audio files could still be requested as normal
+static files. This release adds a payment-provider-ready entitlement foundation,
+manual access administration for testing/complimentary access, chapter preview
+gating and a protected byte-range audio endpoint. It does NOT add a real-money
+checkout or connect Razorpay/Stripe/PayPal/another payment provider.
+
+Homepage rule
+-------------
+The existing index.php section order and core structural positions are preserved.
+V14 only adds Premium price/lock information inside existing homepage book/audio
+containers. The numbered section sequence remains identical to V13.
+
+Implemented
+-----------
+1. Premium book model
+   - books now supports is_premium, price and currency (INR/BDT/USD).
+   - Admin Books can mark a book Premium and set its displayed price/currency.
+   - Bulk CSV import supports optional IsPremium, Price, Currency and Status columns
+     while remaining compatible with the older 5-column CSV format.
+
+2. Access / entitlement layer
+   - Added includes/access.php as the single access-rule helper.
+   - Non-premium books remain fully accessible.
+   - Premium books require an active purchase/access row with status
+     completed/paid/success/granted for full access.
+   - Valid administrator sessions retain full preview access.
+   - The Admin setting free_chapter_limit is now actually enforced for Premium
+     books; 0 means no free preview.
+   - The dormant PDF/EPUB toggle is visibly marked as a future inactive module so
+     the admin UI no longer implies a feature that does not exist.
+
+3. Reader gating
+   - read.php blocks locked Premium chapters before rendering their content and
+     returns HTTP 403 with a noindex response.
+   - Book details label free-preview vs locked chapters and show Premium price.
+   - Logged-in owners with valid access can read all published chapters.
+   - Reading progress is not created/updated for a chapter the reader cannot open.
+
+4. Premium audiobook protection
+   - Added media.php for JUFbook-managed local audio.
+   - Supports GET/HEAD and single HTTP byte ranges for browser seek/playback.
+   - Full book-level Premium audio requires full book access.
+   - Premium chapter audio follows the same free-preview/full-access chapter rule.
+   - Managed audio paths under uploads/audio are denied direct HTTP access by
+     .htaccess and are served only through media.php.
+   - Upload helper now recreates/upgrades private audio-directory guards if needed.
+   - Premium Books/Chapters reject external audio URLs because an external URL
+     cannot be protected by JUFbook access rules.
+   - Legacy external Premium audio is intentionally hidden from public playback.
+   - Invalid legacy external audio URLs are ignored safely rather than causing a
+     rendering/runtime failure.
+
+5. Audiobook UI + analytics authorization
+   - audiobook.php exposes only tracks the current visitor is allowed to play.
+   - api/audio_analytics.php validates Premium authorization before creating a
+     playback analytics session.
+   - Managed playback URLs are generated through the protected media endpoint.
+
+6. Premium Library
+   - profile.php contains an unlocked Premium Library based on active purchase/
+     entitlement rows.
+   - Readers can continue reading/listening from their unlocked Premium books.
+
+7. Admin Premium Access
+   - Added admin/access.php for manual test/complimentary access grants.
+   - Manual grants create auditable purchase/access rows and user notifications.
+   - Manual revoke only revokes manual grants; future real payment-provider records
+     are not silently rewritten, preserving financial-history integrity.
+   - The admin dashboard and shared navigation expose Premium metrics/access tools.
+
+8. Database foundation
+   - Canonical config/schema.sql and database.sql include Premium book columns and
+     extensible purchase fields: amount_paid, currency, payment_provider, updated_at.
+   - config/schema_update.sql creates purchases if an older installation lacks it,
+     then adds missing V14 columns/indexes additively.
+   - This is an entitlement/payment data foundation only. Gateway-specific order,
+     webhook, signature verification, refund and settlement logic are intentionally
+     not fabricated without choosing a provider.
+
+Security / architecture notes
+-----------------------------
+- Managed Premium audio must remain local and inaccessible by direct static URL.
+- Do not move Premium audio to a public CDN/object URL unless that provider is
+  configured for signed/private URLs and JUFbook verifies entitlement first.
+- A future payment integration should create/update purchases only after server-side
+  provider verification/webhooks; never trust a browser redirect alone.
+- Manual admin access is useful for testing/complimentary access, not money collection.
+
+Validation performed in build environment
+-----------------------------------------
+- PHP syntax lint on every PHP file.
+- Node syntax parsing on every bundled JavaScript file.
+- CSS structural checks.
+- Canonical schema equality check.
+- Search for legacy Database/getConnection usage.
+- Search for GET-based delete/logout mutations.
+- Search for POST handlers without CSRF verification.
+- Search for direct rendered uploads/audio URLs.
+- Managed-path / invalid-external-URL helper smoke test.
+- V13 → V14 homepage numbered-section sequence comparison.
+- ZIP integrity test after packaging.
+
+Environment limitation
+----------------------
+This build environment has PDO but no pdo_mysql/MySQL/MariaDB server and no
+Hostinger/Apache HTTP target. The V14 migration, real account entitlements and
+HTTP Range streaming therefore still require staging/production verification using
+DEPLOYMENT_CHECKLIST.txt.

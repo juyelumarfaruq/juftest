@@ -1,0 +1,85 @@
+JUFbook V7 — Final Account Security, Admin Audit & Production Verification
+==========================================================================
+
+Implemented
+-----------
+- Added config/runtime.php with two secure runtime configuration sources:
+  environment variables first, then optional config/private.php.
+- Added config/private.example.php for shared-host/cPanel deployment without
+  embedding real secrets in source control or the distributable package.
+- Hardened BASE_URL detection against malformed Host headers and stopped
+  trusting X-Forwarded-Proto unless JUF_TRUST_PROXY is explicitly enabled.
+- User accounts now support account status, failed-login lockout, session
+  version revocation, last-login timestamp and password-change timestamp.
+- User login now uses PASSWORD_DEFAULT, password rehashing, database-backed
+  lockout plus existing session throttling. New passwords are limited to 10-72 bytes
+  to avoid bcrypt-compatible truncation; legacy login input remains compatible.
+- Profile page now has a current-password-protected password change flow.
+  Changing password increments session_version and invalidates older sessions.
+- Authenticated reader APIs validate account status/session version before writes.
+- Public book-review submission now has an additional session abuse throttle.
+- Admin sessions now have a configurable idle timeout (default 30 minutes),
+  account-backed session_version revocation, no-store headers and noindex headers.
+  Public header rendering also revalidates a present admin session before maintenance bypass.
+- Admin login records last_login_at, rehashes old password hashes when needed,
+  applies lockout, and logs successful admin logins to admin_audit_logs.
+- First-admin setup now requires a private JUF_SETUP_TOKEN (20+ characters).
+- Added /admin/account.php for secure admin username/email/password changes.
+  A security change revokes every other older admin session.
+- Added /admin/users.php for reader account disable/enable and session revoke.
+- Added /admin/audit_logs.php read-only audit viewer.
+- Added /admin/system_health.php production preflight checker for PHP version,
+  required extensions, HTTPS, BASE_URL, DB credentials, private salts, writable
+  uploads, .htaccess guards, database tables and V7 schema columns.
+- Logout is now a CSRF-protected POST mutation. GET only displays confirmation,
+  preventing third-party pages from force-logging a user out.
+- Added standalone 404.php and Apache missing-route rewrite; unpublished/missing
+  book, audiobook, author-id and chapter requests now return a real HTTP 404.
+- robots.txt additionally blocks logout and all search-result URLs.
+- Contact IP rate hashes prefer private JUF_PRIVACY_SALT when configured.
+- Root uploads/.htaccess blocks executable script extensions throughout uploads.
+- Sensitive README/audit/deployment TXT files are denied by root .htaccess.
+- Newsletter subscription now has session throttling plus an IP/time-window
+  database limit; the subscriber index was added to the fresh schema/migration.
+- Fresh schema and migration SQL updated for V7 account/session security columns.
+
+Homepage rule
+-------------
+The homepage section order and structural positions were not changed in V7.
+
+Production configuration
+------------------------
+Preferred environment/private keys:
+- JUF_DB_HOST
+- JUF_DB_NAME
+- JUF_DB_USER
+- JUF_DB_PASS
+- JUF_DB_CHARSET
+- JUF_BASE_URL
+- JUF_TRUST_PROXY (0 unless the site is behind a trusted reverse proxy)
+- JUF_SETUP_TOKEN (required only to create the first admin)
+- JUF_PRIVACY_SALT
+- JUF_ADMIN_IDLE_MINUTES (default 30)
+- JUF_SMTP_PASS (when SMTP sending is implemented/configured)
+
+On shared hosting, copy config/private.example.php to config/private.php and fill
+it privately. Never share or commit config/private.php.
+
+Deployment order
+----------------
+1. Back up the live database and site files.
+2. Apply config/schema_update.sql to an existing installation.
+3. Upload the V7 files, including every .htaccess file.
+4. Configure environment values or config/private.php.
+5. Confirm HTTPS and set JUF_BASE_URL to the public production URL.
+6. Open /admin/system_health.php and resolve all Errors before launch.
+7. Check /robots.txt, /sitemap.php and a deliberately missing URL (must be 404).
+8. Test reader login, password change, logout, admin login and session revocation.
+9. If this is a fresh DB, set JUF_SETUP_TOKEN first, create the first admin via
+   /admin/setup.php, then keep the token private or rotate/remove it.
+
+Important
+---------
+The code package cannot prove production HTTPS, Apache modules, filesystem
+permissions, actual SMTP delivery, live MP3 delivery, or the live database state.
+Those are intentionally exposed as deployment checks in admin/system_health.php.

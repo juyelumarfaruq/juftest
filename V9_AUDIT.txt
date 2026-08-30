@@ -1,0 +1,61 @@
+JUFbook V9 — Reader Ratings, Approved Reviews & Community Trust
+================================================================
+
+Implemented
+-----------
+1. Real reader rating system
+   - Logged-in users can rate a published book from 1 to 5 stars on details.php.
+   - ratings.uq_rating_user_book is used so each reader has one current rating per book.
+   - Submitting again updates the reader's existing rating instead of creating duplicates.
+   - CSRF validation, authenticated-user enforcement and session throttling are retained.
+   - books.rating is refreshed as a listing cache after a successful rating update.
+
+2. Public rating summary
+   - details.php now shows the current average rating and total rating count.
+   - A five-to-one-star distribution is calculated from the ratings table.
+   - The current reader's saved rating is restored in the star selector.
+   - Book page JSON-LD adds AggregateRating only when real reader ratings exist.
+
+3. Approved book reviews are now visible publicly
+   - Approved reviews are shown on the relevant book details page.
+   - Pending reviews remain private until an administrator approves them.
+   - Up to eight recent approved reviews are rendered on the book page.
+   - Book JSON-LD can include up to three approved Review objects.
+   - Review text remains output-escaped.
+
+4. Review moderation improvements
+   - admin/reviews.php now has All / Pending / Approved filters with live counts.
+   - Existing approve, pending and delete actions remain POST + CSRF protected.
+
+5. Community metrics in admin dashboard
+   - Total reader ratings.
+   - Site-wide average reader rating.
+   - Pending review count.
+   - Dashboard review navigation shows the pending count.
+
+6. Rating consistency in public cards
+   - Homepage Showcase and New Release cards no longer display hard-coded five stars.
+   - Search and author-profile book cards now show the stored rating value.
+   - Existing category and AJAX showcase rating output remains compatible.
+
+7. View-count correction
+   - details.php now increments book page views only on normal GET page loads.
+   - Rating/review/bookshelf POST actions no longer inflate a book's view count.
+
+Homepage structure rule
+-----------------------
+The homepage section order and main section positions were not moved or removed.
+Only rating text inside existing book-card containers was changed.
+
+Database / deployment
+---------------------
+V9 introduces no new table or column. The ratings table and its unique
+(book_id,user_id) constraint already exist in the canonical V8 schema.
+An installation already migrated through V7/V8 does not need a new SQL migration
+solely for V9.
+
+Environment-dependent verification still required
+--------------------------------------------------
+- Live MySQL/MariaDB transactions and rating upsert behaviour.
+- Visual browser checks for star hover/focus states across actual devices.
+- Production cache/CDN behaviour after assets are uploaded.

@@ -1,0 +1,74 @@
+JUFbook V17 — Shared-Hosting Migration + Production Preflight Audit
+====================================================================
+
+Scope
+-----
+V17 does not add another public feature. It fixes two deployment blockers found
+while auditing the V16 production instructions and adds a repeatable launch preflight.
+Homepage index.php is intentionally unchanged from V16.
+
+Critical deployment fixes
+-------------------------
+1. Database-name neutrality
+   - config/schema.sql and database.sql no longer CREATE DATABASE or USE jufbook_db.
+   - config/schema_update.sql no longer USEs jufbook_db.
+   - On cPanel/Hostinger the operator selects the real database first, so prefixed
+     names such as account_jufbook work without editing SQL source.
+
+2. MySQL/MariaDB migration portability
+   - Removed all ALTER TABLE ... ADD COLUMN IF NOT EXISTS statements from the
+     additive migration.
+   - Missing columns are detected through information_schema.COLUMNS and added
+     with a prepared ALTER only when absent.
+   - Physical AFTER-column ordering was removed from additive column changes so
+     older column order does not become a migration dependency.
+   - Existing idempotent index checks remain information_schema based.
+
+3. Production CLI preflight
+   - New bin/preflight.php; /bin remains denied over HTTP.
+   - Human-readable mode: php bin/preflight.php
+   - JSON mode: php bin/preflight.php --json
+   - Optional filesystem-only mode: php bin/preflight.php --no-db
+   - Checks PHP/extensions, HTTPS BASE_URL, private DB credentials/privacy salt,
+     private.php permissions, upload guards/writability, PHP upload limits, disk
+     space, package integrity/SQL portability, DB connectivity, required tables,
+     security/premium columns, performance indexes and first-admin setup state.
+   - Does not print passwords, salts or SMTP secrets.
+
+4. Admin health integration
+   - System Health checks V17 SQL portability and presence of the CLI preflight.
+
+5. Deployment documentation
+   - README and DEPLOYMENT_CHECKLIST now describe selected-database imports rather
+     than assuming a database literally named jufbook_db.
+
+Production verification still required
+--------------------------------------
+- Import config/schema_update.sql into a disposable copy of the real hosting DB.
+- Run the preflight on Hostinger/cPanel PHP if Terminal/SSH is available.
+- Restore a backup into a disposable DB.
+- Exercise real HTTPS, SMTP, file uploads, premium media Range requests and mobile UX.
+
+Payment note
+------------
+No real-money gateway is fabricated in V17. Premium access remains on the verified/manual
+entitlement foundation until a payment provider is explicitly selected and integrated.
+
+Build validation performed
+--------------------------
+- 74 PHP files: php -l PASS.
+- 6 bundled JavaScript files: node --check PASS.
+- 3 CSS files: structural brace checks PASS.
+- 32 POST-capable PHP files found; CSRF verifier heuristic missing in 0.
+- Legacy Database/getConnection usage: 0.
+- GET delete/remove mutation heuristic: 0.
+- Hard-coded CREATE DATABASE / USE database statements in canonical/update SQL: 0.
+- ADD COLUMN IF NOT EXISTS in schema_update.sql: 0.
+- Portable migration PREPARE / EXECUTE / DEALLOCATE sequences: 50 / 50 / 50.
+- config/schema.sql and database.sql: byte-identical.
+- V16 -> V17 index.php SHA-256: identical.
+- Bundled .git directories: 0.
+- bin/preflight.php --no-db and --json both executed; JSON output parsed successfully.
+- The local development container correctly reports missing production pdo_mysql/DOM,
+  missing private production config and low PHP upload limits; these are hosting checks,
+  not silently treated as passes.

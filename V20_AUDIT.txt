@@ -1,0 +1,50 @@
+JUFbook V20 — AI Book Assistant + Regression Hardening
+======================================================
+
+What was added
+- /assistant.php: logged-in, per-book Book Assistant UI.
+- /api/book_assistant.php: CSRF-protected, rate-limited server API.
+- /helpers/ai_assistant.php: provider config, access-aware context retrieval, request adapter and privacy-safe usage logging.
+- /assets/js/book-assistant.js: safe text-only chat UI; no API key is exposed to JavaScript.
+- /admin/ai_assistant.php: usage/latency/provider status dashboard without storing raw questions or answers.
+- Admin Settings: enable/disable Assistant, model fallback, daily reader limit and context size.
+- ai_assistant_usage database table and migration.
+- Account data export/closure and Privacy Policy updated for AI usage metadata.
+- Maintenance CLI can expire old AI usage metadata.
+
+Premium/content access rules
+- Context is built only from published chapters.
+- Free books: published chapters may be used.
+- Premium book with entitlement: published chapters may be used.
+- Premium book without entitlement: only the configured free preview chapters may be sent to the provider.
+- If free preview limit is 0, no locked content is sent and Assistant refuses the request.
+
+Security/privacy
+- Login required.
+- CSRF token required.
+- Session burst rate limit plus per-user daily database limit.
+- Questions are capped at 700 Unicode characters.
+- Browser never receives provider URL/key.
+- External endpoint/key come only from environment or protected config/private.php.
+- Usage table stores SHA-256 question fingerprint, not the raw question.
+- AI answer is rendered with textContent, not innerHTML.
+- Context prompt explicitly requires answers to stay grounded in supplied accessible book text.
+
+Regression fix discovered during V20
+- V19 Live Integration Test incorrectly expected purchases.status. Canonical schema uses purchases.payment_status; the live test now checks the correct column.
+
+Validation
+- PHP syntax: PASS for all project PHP files.
+- JavaScript syntax: PASS.
+- bin/regression_audit.php: 0 FAIL in local static audit.
+- database.sql == config/schema.sql: synchronized.
+- V19 -> V20 index.php SHA-256: identical; homepage core structure was not modified.
+
+Hosting requirements for AI
+- PHP cURL extension.
+- Valid server-side JUF_AI_API_URL + JUF_AI_API_KEY.
+- Model set by JUF_AI_MODEL or Admin Settings -> AI Model.
+- Apply config/schema_update.sql on an existing V19 database.
+
+Not included
+- Real payment gateway/checkout/webhook remains intentionally unimplemented until a provider is selected.

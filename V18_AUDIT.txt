@@ -1,0 +1,108 @@
+JUFbook V18 — Complete Website Settings Control + Regression/Link Audit
+=====================================================================
+
+WHAT V18 ADDS
+-------------
+1. Admin-controlled website identity
+   - Site name / tagline / footer tagline
+   - Secure custom site logo upload (JPG/PNG/WEBP, max 3 MB)
+   - Logo reset to bundled default
+
+2. Admin-controlled visual system
+   - Background, main text, muted text, primary accent, secondary accent,
+     card/surface and border colors
+   - Site max width
+   - Global card radius
+   - Global spacing scale
+   - Header logo height
+   - Automatic book-cover style: Editorial / Japanese Minimal / Geometric
+   - Automatic author graphic style: Vector / Classic / Soft Minimal
+   - Existing typography controls remain available
+
+3. Admin-controlled homepage presentation WITHOUT reordering the homepage
+   - Hero / Search / Author Cards / Audiobook / Genres / Books Showcase /
+     New Releases / Follow Authors / Testimonials / Newsletter show/hide
+   - Hero book count
+   - Showcase books per page
+   - Audiobook / New Release / Author / Testimonial limits
+   - Main section titles
+   - Search placeholder
+   - Hero primary/secondary CTA text
+   - Newsletter title/subtitle
+
+4. Footer/social integration
+   - Footer tagline is now setting-driven
+   - Valid Facebook, YouTube, Instagram and Telegram URLs are rendered
+   - Social URLs are restricted to valid HTTP/HTTPS addresses
+
+5. Homepage pagination integration
+   - The admin-controlled showcase-per-page value is used by both index.php
+     and api/fetch_books.php.
+   - A V18 regression found and fixed the query-string composition issue that
+     could have produced '?limit=20?page=2'. The JS now passes page and limit
+     correctly.
+
+6. Production health / regression tooling
+   - bin/regression_audit.php added (CLI-only)
+   - System Health checks for V18 settings and uploads/site
+   - Static PHP route audit checks public/admin routes and critical flows
+
+STATIC REGRESSION RESULTS IN THIS BUILD
+---------------------------------------
+- 75 PHP files: php -l PASS
+- 6 JavaScript files: node syntax PASS
+- CSS structural checks: PASS
+- Static PHP route references checked: no missing PHP route found
+- Critical flow wiring checks: PASS
+- Legacy new Database()/getConnection(): 0
+- Destructive GET delete/remove handlers: 0
+- Canonical config/schema.sql and database.sql: identical
+- .git directories in release: 0
+- bin/regression_audit.php: PASS, with one environment warning only
+
+CRITICAL NAVIGATION/FLOW WIRING VERIFIED STATICALLY
+---------------------------------------------------
+- Homepage book card -> details.php?id=...
+- Details -> read.php?book_id=...&chapter_id=...
+- Details -> audiobook.php?id=...
+- Authors list -> author.php?id=...
+- Categories list -> category.php?id=...
+- Search suggestions -> existing book/author/category routes
+- Reader -> progress + bookmarks/highlights infrastructure
+- Audiobook -> analytics + protected media infrastructure
+- Profile -> bookshelf/history/premium/follow/notifications
+- Admin -> books/chapters/authors/categories/reviews/users/access/
+  notifications/contact/settings/system-health/audit/account
+
+IMPORTANT LIMITATION OF THIS AUDIT
+----------------------------------
+This environment does not have pdo_mysql/MySQL, so V18 cannot honestly claim
+that every database-dependent click was executed end-to-end against a live
+MySQL database. Static routing, syntax, schema synchronization and code wiring
+pass. Final real behavior MUST still be verified on staging/Hostinger after
+applying config/schema_update.sql.
+
+ROADMAP / PRIOR DISCUSSION STATUS
+---------------------------------
+The core platform discussed earlier is implemented in code: catalog, book
+pages, chapters, reader/Zen mode, history/progress, bookshelf/bookmarks/
+highlights, authors/categories, ratings/reviews, author follows, notifications,
+audiobook hub/player/analytics, protected premium media, premium entitlement
+foundation, admin CRUD/control, contact/SMTP, password reset, email
+verification, account privacy/export/closure, SEO/sitemap/robots/JSON-LD,
+security hardening, backups, preflight, migration safety and performance
+indexes.
+
+The following items remain intentionally NOT complete and should not be
+misrepresented as finished:
+1. Real payment gateway / real-money checkout (Razorpay/Stripe/etc.). V14 only
+   provides the secure entitlement/purchase foundation and manual access.
+2. AI Book Assistant. No external AI provider/API credential integration has
+   been implemented yet.
+3. Live Hostinger end-to-end verification: MySQL migration, SMTP delivery,
+   real upload, protected streaming/Range requests, HTTPS/caching and browser/
+   device testing require the actual hosting environment.
+
+Therefore V18 is a strong launch candidate for the non-payment/non-AI feature
+set, but production launch should happen only after the hosting checks above
+are completed.

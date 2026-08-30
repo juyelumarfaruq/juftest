@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/config/constants.php';
+header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: public, max-age=3600');
+echo "User-agent: *\n";
+echo "Allow: /\n";
+echo "Disallow: /admin/\n";
+echo "Disallow: /api/\n";
+echo "Disallow: /config/\n";
+echo "Disallow: /includes/\n";
+echo "Disallow: /helpers/\n";
+echo "Disallow: /profile.php\n";
+echo "Disallow: /account.php\n";
+echo "Disallow: /notifications.php\n";
+echo "Disallow: /assistant.php\n";
+echo "Disallow: /checkout.php\n";
+echo "Disallow: /payment_status.php\n";
+echo "Disallow: /webhooks/\n";
+echo "Disallow: /forgot_password.php\n";
+echo "Disallow: /reset_password.php\n";
+echo "Disallow: /verify_email.php\n";
+echo "Disallow: /resend_verification.php\n";
+echo "Disallow: /media.php\n";
+echo "Disallow: /login.php\n";
+echo "Disallow: /logout.php\n";
+echo "Disallow: /search.php\n\n";
+echo 'Sitemap: ' . rtrim(BASE_URL, '/') . "/sitemap.php\n";

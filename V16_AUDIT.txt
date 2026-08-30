@@ -1,0 +1,80 @@
+JUFbook V16 — Catalog Scalability + Backup/Maintenance Audit
+==============================================================
+
+Scope
+-----
+V16 focuses on launch-scale behavior rather than adding another consumer-facing feature.
+The homepage section order and core structural positions remain unchanged.
+
+Implemented
+-----------
+1. Search scalability
+   - Public search uses COUNT + 20-item LIMIT/OFFSET pagination.
+   - Search pagination preserves the query and uses accessible prev/next/page links.
+   - Query input is bounded to 100 Unicode characters.
+
+1b. Native PDO placeholder correctness
+   - Search/author filters use unique named placeholders, avoiding HY093 errors when PDO emulated prepares are disabled.
+
+2. Authors directory scalability
+   - 24 authors per page with optional name/designation search.
+   - Book/follower counts are calculated only for the current page.
+   - Search result pages are noindex; normal author directory pages remain indexable.
+
+3. Homepage catalog query bound
+   - Author slider loads at most 18 authors, prioritizing is_top_author.
+   - Existing author section now links to the complete authors directory.
+   - Testimonials use explicit required columns instead of SELECT *.
+
+4. Sitemap memory behavior
+   - sitemap.php emits URL nodes while reading database rows instead of building one
+     potentially large in-memory URL array.
+
+5. Database backup hardening
+   - Admin one-click SQL backup streams table rows in batches of 100.
+   - Avoids building the entire database dump in one PHP string.
+   - Backup contains DROP/CREATE plus explicit column lists and disables FK checks
+     during restore.
+   - Backup action remains POST + CSRF and is recorded in the admin audit log.
+
+6. Database indexes
+   - Added composite indexes for published/recent, featured, audiobook, category,
+     author and review-moderation query paths.
+   - schema_update.sql adds each index only if absent.
+   - System Health warns when a V16 index has not been applied.
+
+7. Safe scheduled maintenance
+   - New bin/maintenance.php is CLI-only and bin/.htaccess denies web access.
+   - Removes expired/used password reset and email verification tokens.
+   - Raw site/audio analytics are retained by default; optional 30–3650 day retention can be configured explicitly.
+   - No purchase, review, reader-library or admin-audit history is deleted.
+
+8. Catalog API flood protection
+   - Search suggestions and homepage showcase pagination use a generous 120/minute
+     session throttle to reduce accidental/request-flood database load.
+
+Production verification still required
+--------------------------------------
+- Apply schema_update.sql on staging and inspect EXPLAIN plans with realistic data.
+- Restore one streamed SQL backup into a disposable database.
+- Run bin/maintenance.php from cPanel/SSH PHP CLI and configure a daily cron if desired.
+- Validate search/author paging and sitemap on a realistically populated catalog.
+
+Build validation performed
+--------------------------
+- 73 PHP files: php -l PASS.
+- 6 bundled JavaScript files: node --check PASS.
+- 3 CSS files: structural brace checks PASS.
+- Every detected POST-handler PHP file contains CSRF verification.
+- Duplicate named placeholders in direct PDO prepare() strings: 0.
+- Legacy Database/getConnection usage: 0.
+- GET delete/remove mutation handlers: 0.
+- Direct rendered managed-audio paths: 0.
+- Bundled .git directories: 0.
+- config/schema.sql and database.sql: byte-identical.
+- V15 → V16 homepage numbered section sequence: identical.
+
+Payment note
+------------
+No real-money gateway is fabricated in V16. Premium access remains on the verified/manual
+entitlement foundation until a real provider is explicitly selected and integrated.

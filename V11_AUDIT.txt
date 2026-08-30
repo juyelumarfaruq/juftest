@@ -1,0 +1,34 @@
+JUFbook V11 — In-App Notification Centre + Release Alerts
+=========================================================
+
+Implemented
+-----------
+- New canonical user_notifications table with per-user/event deduplication.
+- Public notifications.php inbox: All/Unread filters, mark read/unread, mark all read, delete, clear read, pagination.
+- Public header unread badge for authenticated readers.
+- One-per-session backfill for releases from already-followed authors, capped for safety.
+- Author publish hook: new published books and Draft -> Published transitions notify active followers.
+- Bulk CSV book imports notify author followers after the database transaction commits.
+- Review moderation hook notifies the authenticated review owner on Approved/Pending changes.
+- New api/notifications.php with login, CSRF and session rate limiting.
+- New admin/notifications.php broadcast console with recipient/read counts and broadcast deletion.
+- Admin navigation and Production Health Check include the notification system.
+- Notification destinations are internal-path-only, reducing open-redirect risk.
+- User auth cleanup resets notification-sync session state across logout/account changes.
+
+Homepage rule
+-------------
+index.php itself is unchanged from V10. The public header gained a notification link/badge, but homepage section order and core section structure were not moved.
+
+Database
+--------
+Existing installations must back up the DB and apply config/schema_update.sql before enabling V11 notifications. Fresh installs can use config/schema.sql / database.sql.
+
+Testing performed in build environment
+--------------------------------------
+- PHP syntax lint across every PHP file.
+- JavaScript parse checks.
+- CSS brace consistency.
+- Legacy Database/getConnection and unsafe GET delete/logout pattern scans.
+- ZIP integrity check.
+- Live MySQL/hosting delivery still requires server-side verification because this build environment does not provide the production database/SMTP/audio stack.

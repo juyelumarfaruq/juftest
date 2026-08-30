@@ -1,0 +1,55 @@
+JUFbook Roadmap Status — V21
+============================
+
+CORE PRODUCT IMPLEMENTED
+------------------------
+- Responsive PHP/MySQL book and audiobook platform
+- Homepage fixed section order + admin-controlled appearance/visibility/content
+- Dynamic/custom book covers and author graphics
+- Book details, chapters and complete Zen Reader experience
+- Reading history/resume, bookshelf, bookmarks and highlights
+- Authors, categories, search and live suggestions
+- Ratings + moderated book reviews
+- Author follow + release feed + in-app notifications
+- Audiobook hub/player/playlist + listening analytics
+- Protected Premium audio with Range streaming
+- Free/Premium books + preview limits + entitlement layer
+- Razorpay Standard Checkout + server Orders API + signature verification
+- Captured-state entitlement + durable verified webhooks
+- Refund/dispute reconciliation + payment admin monitoring
+- AI Book Assistant with access-aware context and privacy-safe usage analytics
+- Contact/SMTP replies, password reset and email verification
+- Account privacy export/closure controls
+- Complete content/user/review/access/payment/settings admin areas
+- SEO canonical/meta/robots/sitemap/JSON-LD
+- CSRF/session/rate-limit/XSS/upload/security hardening
+- Backup/audit/health/preflight/regression/maintenance tools
+- Shared-hosting-safe schema and additive migrations
+
+EXTERNAL CONFIGURATION STILL REQUIRED
+-------------------------------------
+- Real hosting MySQL/HTTPS execution and final click-through testing
+- Razorpay merchant onboarding/KYC/Live API keys/webhook configuration
+- Real Razorpay Test Mode then low-value Live Mode transaction verification
+- SMTP provider credentials and real email delivery testing
+- AI provider URL/key/model and real answer-quality/usage testing
+- Hosting upload limits/storage/bandwidth verification for long audio
+
+OPTIONAL FUTURE ENHANCEMENTS (NOT LAUNCH BLOCKERS)
+--------------------------------------------------
+- Admin-initiated Razorpay Refund API button (current recommended refund source is
+  Razorpay Dashboard; verified refund webhook already reconciles JUFbook access)
+- Coupon/promo code engine
+- Subscription/recurring membership plan in addition to per-book purchase
+- Native push notifications/PWA/offline reader
+- External object storage/CDN with signed URLs for very large audio libraries
+- Recommendation/personalization engine beyond current catalog relationships
+
+LAUNCH COMMANDS (when SSH/Terminal is available)
+------------------------------------------------
+php bin/preflight.php
+php bin/regression_audit.php
+php bin/payment_webhook_worker.php 50
+
+Launch target: preflight/regression blocking FAIL = 0, then complete the Razorpay
+Test Mode scenarios in DEPLOYMENT_CHECKLIST.txt before enabling Live checkout.

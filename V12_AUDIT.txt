@@ -1,0 +1,76 @@
+JUFbook V12 — Launch-Critical Feature Gap / Fix Audit
+====================================================
+
+Scope
+-----
+V12 continues from V11. It does not add speculative roadmap phases. The work is
+based on the current codebase and focuses on launch-critical gaps identified by
+static/runtime-oriented review.
+
+Implemented
+-----------
+1. Email transport
+   - Added helpers/mailer.php, a dependency-free SMTP client.
+   - Supports STARTTLS, implicit SSL and trusted relay/no-encryption mode.
+   - SMTP password is private-config/environment only.
+   - Unicode/Bengali multipart text+HTML mail is supported.
+   - SMTP client was exercised against a local fake SMTP server successfully.
+
+2. Reader password recovery
+   - Added forgot_password.php and reset_password.php.
+   - Added password_reset_tokens table.
+   - Raw reset tokens are never stored; only SHA-256 hashes are persisted.
+   - 60-minute expiration, one-time use, account-status enforcement.
+   - CSRF + rate limit + IP-hash rate limit + generic anti-enumeration response.
+   - Reset pages are noindex/no-store/no-referrer.
+   - Successful reset revokes older reader sessions.
+   - Manual profile password changes and account disabling invalidate pending reset links.
+
+3. Contact email workflow
+   - Contact form continues storing the message first; SMTP notification is best-effort.
+   - Admin Contact Inbox can send a direct reply through configured mail transport.
+   - contact_messages stores admin_reply and replied_by_admin_id.
+   - Failed email delivery does not silently mark a contact as replied.
+
+4. Production diagnostics
+   - System Health now checks V12 tables/contact columns/email readiness.
+   - First-admin setup-token check corrected: after an admin exists the secure state
+     is for JUF_SETUP_TOKEN to be removed, not left enabled.
+
+5. Privacy/security cleanup
+   - Public analytics strip every query string before storage, preventing reset-token
+     or search-term capture.
+   - Public visitor IPs are pseudonymized with salted SHA-256 base64url (43 chars).
+   - Admin audit IPs remain security audit data and are unchanged.
+
+6. Runtime/import fixes
+   - login.php now explicitly requires includes/functions.php before canonicalUrl().
+   - Bulk books CSV upload now verifies real upload, 5 MB limit, referenced author/
+     category IDs, input lengths and safe transaction rollback; mutation is audited.
+
+Database migration
+------------------
+Existing installations must apply config/schema_update.sql. V12 adds:
+- password_reset_tokens
+- contact_messages.admin_reply
+- contact_messages.replied_by_admin_id
+- non-secret smtp_from_name / smtp_from_email defaults
+
+Validation performed in build environment
+-----------------------------------------
+- PHP syntax lint on every PHP file.
+- Node syntax parsing on every bundled JavaScript file.
+- Search for legacy Database/getConnection references.
+- Search for GET-based delete/logout mutations.
+- Search for POST handlers missing CSRF verification.
+- Canonical schema/database.sql synchronization check.
+- Homepage index.php SHA-256 comparison against V11.
+- ZIP integrity test.
+- SMTP send path exercised successfully against a local fake SMTP server.
+
+Environment limitation
+----------------------
+The build environment does not include pdo_mysql or a MySQL/MariaDB server and
+has no external SMTP/hosting access. Therefore schema migration, real TLS SMTP
+delivery, DNS SPF/DKIM/DMARC, Hostinger Apache behavior and real MP3 streaming
+must be verified on production/staging using DEPLOYMENT_CHECKLIST.txt.

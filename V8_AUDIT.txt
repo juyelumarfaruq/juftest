@@ -1,0 +1,82 @@
+JUFbook V8 — Public UX, Category Discovery, Responsive & Admin Consistency
+===========================================================================
+
+Implemented
+-----------
+1. Homepage structure protection
+   - Section order/comments remain identical to V7:
+     Hero -> Search -> Authors cards -> Audiobook -> Genres -> Showcase ->
+     New releases -> Authors -> Testimonials -> Newsletter.
+   - No homepage section was moved or removed.
+
+2. Real homepage search
+   - Existing search row is now a functional GET form.
+   - Debounced AJAX suggestions use /api/search_suggest.php.
+   - Suggestions include published books, authors with published books, and
+     categories with published books.
+   - Keyboard ArrowUp/ArrowDown/Enter/Escape and listbox ARIA behaviour added.
+
+3. Real homepage pagination
+   - The 5x4 showcase now actually loads each 20-book page through
+     /api/fetch_books.php instead of presenting inert pagination buttons.
+   - Page controls rebuild around the active page, support Previous/Next, and
+     preserve reduced-motion preferences.
+
+4. Category discovery
+   - Removed hard-coded genre counts from the existing homepage Genres section.
+   - Genre cards now come from the categories table with live published-book and
+     unique-author counts.
+   - Added /categories.php and /category.php?id=... with responsive grids,
+     20-book pagination and automatic category theme styling.
+   - Added CollectionPage/Breadcrumb JSON-LD and sitemap entries.
+
+5. Responsive/public UI pass
+   - Added breakpoints for the cinematic hero, search row, 5-column/4-column
+     book grids, genre and author sliders, testimonials, newsletter and footer.
+   - Added dedicated small-screen rules for details.php so its 300px inline
+     minimum and review two-column fields no longer force narrow-screen overflow.
+   - Added reusable category archive UI and accessible focus/search behaviour.
+
+6. Admin UX consistency
+   - Added /assets/css/admin.css and /assets/js/admin.js.
+   - Shared responsive admin sidebar/topbar now provides grouped navigation,
+     current-page state, pending-review and unread-contact badges, mobile drawer,
+     site preview link, and direct CSRF-protected POST logout.
+   - books.php, bulk_books.php and contact_messages.php now use the shared shell.
+   - All existing pages that already used admin/includes/header.php inherit the
+     new shell automatically.
+   - Specialized dashboard/settings shells remain intact but received mobile
+     fallbacks and POST logout so they no longer rely on GET logout links.
+
+7. Typography runtime consistency
+   - Admin-selectable Google families such as Anek Bangla, Baloo Da 2, Galada,
+     Alkatra, Atma, Mina, Inter, Lora, Merriweather, Montserrat, Outfit,
+     Playfair Display and Plus Jakarta Sans are loaded when selected.
+   - Legacy/local-only Bengali font names still depend on the visitor device
+     having those fonts installed; no font binaries are bundled.
+
+Database / deployment
+---------------------
+V8 introduces no new database table or column. If the live installation already
+applied the V7 schema_update.sql, no additional SQL migration is required solely
+for V8. Normal production backup and staging verification are still recommended.
+
+Validation performed in build environment
+-----------------------------------------
+- 58 PHP files: php -l PASS.
+- All JavaScript files, including new admin.js: node --check PASS.
+- style.css brace balance: PASS.
+- admin.css brace balance: PASS.
+- Legacy new Database()/getConnection references: 0.
+- GET delete handlers: 0.
+- Admin href-based logout links: 0.
+- Homepage numbered section order: identical to V7.
+
+Remaining environment-dependent verification
+--------------------------------------------
+- Live MySQL/MariaDB data and migration state.
+- Production Apache/PHP configuration and HTTPS.
+- Real MP3 delivery/range requests through the hosting/CDN stack.
+- Real SMTP delivery (contact inbox storage works; SMTP delivery is a separate
+  deployment/integration concern).
+- Visual browser testing across actual devices should still be done after upload.

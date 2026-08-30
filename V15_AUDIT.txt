@@ -1,0 +1,107 @@
+JUFbook V15 — Reader Email Verification + Account Privacy Controls Audit
+=======================================================================
+
+Scope
+-----
+V15 closes two production-account gaps that remained after V14: reader email
+ownership could not be verified, and readers had no self-service portable-data
+export/account-closure controls. Payment gateway collection is still intentionally
+not fabricated without choosing a real provider.
+
+Homepage rule
+-------------
+index.php is byte-for-byte unchanged from V14. No homepage section, order,
+container or card markup was moved in this release.
+
+Implemented
+-----------
+1. Optional reader email verification
+   - New users.email_verified_at field.
+   - New email_verification_tokens table stores only SHA-256 token hashes.
+   - Verification links expire after 24 hours and become one-time-use.
+   - Failed mail delivery invalidates the generated token.
+   - Public resend form uses CSRF, session throttling, an IP-hash database window
+     and a generic response to reduce account-enumeration risk.
+   - Login enforces verification only when Admin Settings enables the policy.
+   - Valid existing sessions are also re-checked if the policy is enabled later.
+   - Admin Users shows verification state and supports an auditable manual verify.
+
+2. Safe migration behavior
+   - Existing pre-V15 readers are backfilled as verified only when the
+     email_verified_at column is first created.
+   - Re-running schema_update.sql does NOT auto-verify readers registered after V15.
+   - require_email_verification defaults OFF, preventing accidental lockout before
+     SMTP has been tested.
+
+3. Account & Privacy page
+   - New account.php for logged-in readers.
+   - Shows current email verification status.
+   - Portable JSON export covers profile, bookshelf, reading history, bookmarks,
+     highlights, followed authors, notifications, ratings, reviews, Premium access
+     history and contact messages.
+   - Password hashes, session versions, visitor hashes, raw analytics user-agent
+     data and admin-only security metadata are not included in the reader export.
+
+4. Account closure / anonymization
+   - Requires CSRF, current password, rate limit and explicit DELETE confirmation.
+   - Deletes personal reading/library/follow/notification/rating/token data.
+   - Removes linked contact messages and matching newsletter subscription.
+   - Detaches audiobook analytics from the user.
+   - Community reviews are retained only after removing the user link and replacing
+     reader identity/location with an anonymous label.
+   - If no purchase/financial record exists, the user row is deleted.
+   - If purchase/financial history exists, the primary user row is anonymized and
+     disabled instead of being deleted so purchase referential/audit integrity is
+     not broken. The original name/email/password are removed.
+
+5. Privacy/documentation/admin health
+   - privacy.php now describes the data actually used by current JUFbook features
+     and points readers to Account & Privacy controls.
+   - Admin Settings includes an optional “require email verification” switch.
+   - Production Health checks V15 table/column presence and treats enabled email
+     verification without a ready mail transport as a launch-blocking error.
+
+Security notes
+--------------
+- Email verification tokens are never stored raw in the database.
+- Verification-token URLs are canonicalized without the token and site analytics
+  already stores only the page path, not query strings.
+- Resend responses do not confirm whether an email address has an account.
+- Account closure never deletes financial purchase rows blindly.
+- Enabling required verification before SMTP delivery is confirmed can lock out
+  newly registered unverified readers; System Health explicitly checks this.
+
+Validation required on staging/production
+-----------------------------------------
+- Apply config/schema_update.sql first.
+- Configure SMTP and confirm Admin Settings → SMTP Test.
+- Register a new reader, receive/consume a 24-hour verification link and log in.
+- Confirm a second click on the same verification link is rejected.
+- Enable required verification and confirm an unverified new reader cannot log in.
+- Confirm a pre-V15 reader remains verified after migration.
+- Export reader JSON and inspect it for expected data/no password hash.
+- Test account closure once without purchases and once with a manual Premium grant;
+  confirm the first deletes the user and the second anonymizes/disables the user
+  while preserving the purchase/access row.
+
+Environment limitation
+----------------------
+The build environment does not provide the production MySQL/Hostinger target or a
+real external SMTP inbox. PHP/static validation can be performed here, while the
+actual migration, email delivery and transactional account-closure behavior must
+be verified on staging using DEPLOYMENT_CHECKLIST.txt.
+
+Build validation performed
+--------------------------
+- 72 PHP files: php -l PASS.
+- 6 bundled JavaScript files: node --check PASS.
+- 3 CSS files: structural brace checks PASS.
+- Every detected POST-handler PHP file contains CSRF verification.
+- Legacy Database/getConnection usage: 0.
+- GET delete/logout/remove mutations: 0.
+- Direct rendered uploads/audio paths: 0.
+- Bundled real config/private.php: 0.
+- Bundled .git directories: 0.
+- config/schema.sql and database.sql: byte-identical canonical fresh schema.
+- V14 -> V15 index.php: byte-identical, SHA-256
+  c514edad5f135be6e0f3c539e4ed8e4db04d926364f8735c25b17d7e44fb0eb5.

@@ -1,0 +1,93 @@
+JUFbook V13 — Managed Media Upload + Local Chapter Editor Audit
+==============================================================
+
+Scope
+-----
+V13 continues the launch-focused work from V12. It addresses two concrete
+production gaps found in the current codebase: administrators could only paste
+external audio URLs / had no real book-cover upload workflow, and chapter
+editing depended on Quill from cdn.quilljs.com even though the site's CSP did
+not allow that CDN. The homepage section order is preserved.
+
+Implemented
+-----------
+1. Central managed-media upload layer
+   - Added helpers/media_upload.php.
+   - Book cover: JPG/PNG/WEBP, MIME verified with Fileinfo, 5 MB maximum,
+     image-dimension sanity checks, random filenames.
+   - Book/chapter audio: MP3, M4A/AAC, OGG and WAV, MIME verified with Fileinfo.
+   - Application audio limit is configurable with JUF_AUDIO_UPLOAD_MAX_MB
+     (default 100 MB, capped at 512 MB); hosting/PHP limits may be lower.
+   - All managed paths are relative uploads/... paths; unsafe traversal and
+     executable extensions are rejected.
+   - Managed media is deleted when replaced/removed; book deletion also cleans
+     its managed book cover, book audio and managed chapter audio.
+
+2. Upload directory hardening
+   - Added uploads/covers, uploads/audio/books and uploads/audio/chapters.
+   - Each managed media directory ships with a local .htaccess script-execution
+     deny rule and directory indexing disabled.
+
+3. Book admin media workflow
+   - admin/books.php now accepts a custom cover upload while preserving the
+     automatic 2D generated-cover fallback.
+   - Supports direct book-audio upload OR an external HTTP(S) URL.
+   - Existing managed audio can be retained, replaced or explicitly removed.
+   - Custom cover can be retained, replaced or removed to return to auto cover.
+   - Upload failure does not leave a database mutation half-complete; newly
+     staged managed files are cleaned up on failed save.
+
+4. Chapter admin media + editor workflow
+   - admin/chapters.php now accepts chapter-audio uploads or external URLs.
+   - Replacing/deleting chapter audio cleans managed files.
+   - Adding chapter audio automatically marks the parent book as an audiobook.
+   - Fixed the old page-flow issue where the shared admin header was emitted
+     before invalid-book redirects.
+   - Removed the Quill CDN dependency.
+   - Added a self-hosted lightweight rich editor (assets/js/chapter-editor.js)
+     with bold/italic/underline, lists, headings, blockquote and link tools.
+   - Server-side sanitizeRichHtml() remains the authority when content is saved.
+
+5. Custom cover rendering
+   - Uploaded covers are now respected on book details, homepage hero/showcase,
+     pagination results, category/search/author pages, profile library/history,
+     audiobook hub and audiobook detail UI.
+   - Uploaded cover artwork is displayed as finished artwork; generated 2D
+     typography remains the fallback when no cover image exists.
+
+6. Rich-content sanitizer hardening
+   - Fixed an unwrap-order flaw in sanitizeRichHtml(): descendants of a
+     disallowed wrapper are now sanitized before the wrapper is removed.
+   - Active-content containers (script/style/iframe/object/embed/svg/math/etc.)
+     are dropped with their contents.
+   - The no-DOM fallback remains plain-text only and removes active blocks before
+     stripping/escaping all remaining markup.
+
+7. Production diagnostics
+   - System Health checks Fileinfo, the new upload directories, writability and
+     per-directory .htaccess guards.
+   - System Health compares JUF_AUDIO_UPLOAD_MAX_MB with PHP upload_max_filesize
+     and post_max_size and warns when hosting limits are lower.
+   - Local chapter-editor presence is checked.
+
+Database migration
+------------------
+No V13 schema migration is required. books.cover_image and both audio_file_url
+columns already existed in the canonical schema.
+
+Validation performed in build environment
+-----------------------------------------
+- PHP syntax lint on every PHP file.
+- Node syntax parsing on every bundled JavaScript file.
+- Search for obsolete Quill/CDN references.
+- Managed-path helper smoke test.
+- Search for legacy Database/getConnection references.
+- Search for GET-based delete/logout mutations.
+- ZIP integrity test.
+
+Environment limitation
+----------------------
+The build environment does not provide a live MySQL/Hostinger target and cannot
+simulate PHP's HTTP upload transport (is_uploaded_file/move_uploaded_file) from
+CLI. Real cover/audio uploads, large-file limits, storage permissions and range
+streaming should therefore be tested on staging/production with the checklist.

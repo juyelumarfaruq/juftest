@@ -1,0 +1,21 @@
+JUFbook V22 — Original Homepage Layout Restoration
+
+Purpose
+- Restore the original uploaded JUFbook homepage visual/layout behavior while preserving V21 backend/features.
+
+Changes
+- Restored original homepage markup/composition from the user-provided original jufbook.zip.
+- Added homepage-only original stylesheet: assets/css/home-original-v22.css.
+- The override loads only on index.php so newer Reader/Admin/Payment/AI pages retain V21 styling.
+- Preserved V21 published-book queries, security, SEO, settings and feature code before rendering.
+- Rewired homepage search to real search.php + AJAX suggestion endpoint without changing its visual placement.
+- Rewired author/category/audiobook destinations.
+- Fixed includes/header.php undefined array key warnings for cover_style and author_avatar_style when settings are absent.
+- Added admin dashboard compatibility mode so an older local database does not immediately fatal only because books.status is missing; a migration warning is shown.
+
+Important
+- V22 code still expects the V21 database schema for the complete platform. For an existing older local database, back it up and run config/schema_update.sql. Compatibility mode only prevents the dashboard's immediate status-column fatal; it is not a replacement for the migration.
+
+Homepage rule
+- Original homepage section order and original composition restored from the initial uploaded project.
+- New backend capabilities remain in the repository.

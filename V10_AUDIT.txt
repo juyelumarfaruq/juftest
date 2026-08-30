@@ -1,0 +1,21 @@
+JUFbook V10 — Author Following + Release Feed + Logout Hardening
+
+Implemented:
+- user_author_follows canonical table and additive migration
+- Follow / Unfollow on author.php with CSRF + session rate limiting
+- Public follower counts on author profile and authors directory
+- Profile "Following" library with one-click unfollow
+- Followed-author release feed showing books published after the follow timestamp
+- Admin author table follower count
+- Public header + profile logout converted from GET links to verified POST forms
+- Compatibility fallbacks keep author listings usable before V10 migration
+
+Homepage section order / core structure was not changed in V10.
+
+Deployment:
+1. Back up the existing database.
+2. Upload files including hidden .htaccess files.
+3. Apply config/schema_update.sql.
+4. Log in as a reader, follow an author, then verify profile.php#following.
+- Public logout button styling is responsive in the existing navigation shell.
+- index.php checksum remains identical to V9; homepage section order/core DOM was untouched.

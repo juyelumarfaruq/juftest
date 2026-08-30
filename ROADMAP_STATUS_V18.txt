@@ -1,0 +1,44 @@
+HISTORICAL SNAPSHOT — superseded by ROADMAP_STATUS_V20.txt
+
+JUFbook Roadmap Status — V18
+============================
+
+IMPLEMENTED / INTEGRATED
+- Responsive PHP/MySQL public catalog architecture
+- Homepage fixed section order with admin-controlled appearance/visibility
+- Dynamic book covers + author graphics + custom media overrides
+- Book details + chapter table + reader navigation
+- Zen reader themes/font/size/line-height/width/progress
+- Reading history, resume, bookshelf, bookmarks, highlights
+- Authors/categories/search/live suggestions
+- Ratings + moderated book reviews
+- Author follow + followed-author release feed
+- In-app notification center + admin broadcasts
+- Audiobook hub + sticky player + chapter playlist + speed/seek
+- Audio view/play/listener/listening-time analytics
+- Protected premium audio streaming + HTTP Range support
+- Free/Premium books + preview limits + entitlement/purchase foundation
+- Admin books/chapters/authors/categories/users/reviews/access/analytics
+- Master settings, appearance controls, reader settings, SMTP, SEO, social
+- Contact inbox + email replies
+- Registration/login security, lockouts, session revocation
+- Password reset, email verification, account export/closure
+- SEO meta/canonical/robots/sitemap/JSON-LD
+- CSRF, session hardening, upload validation, XSS sanitization, access guards
+- DB backup streaming, audit log, health check, preflight/maintenance CLI
+- Shared-hosting-safe schemas/migrations and performance indexes
+
+NOT YET IMPLEMENTED
+- Real payment processor checkout/webhook integration
+- AI Book Assistant/provider integration
+
+MUST BE VERIFIED ON REAL HOSTING
+- MySQL migration execution against the actual existing database/data
+- SMTP real delivery and password-reset/verification delivery
+- Large audio upload and protected streaming/seek behavior
+- HTTPS/security headers/.htaccess on the actual Apache configuration
+- Mobile/browser end-to-end click-through and performance with real content
+
+Useful commands after upload (SSH/terminal when available):
+  php bin/preflight.php
+  php bin/regression_audit.php
